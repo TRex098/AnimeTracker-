@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+win-unpacked/
+
+# Build artifacts
+app.asar
+*.7z
+builder-debug.yml
+builder-effective-config.yaml
+
+# Runtime / user data
+*.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,1252 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://cdn.myanimelist.net https://api-cdn.myanimelist.net https://s4.anilist.co data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'"/>
+<title>Anime Tracker</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f17;
+  --sidebar:#13131e;
+  --surface:#1b1b2e;
+  --surface2:#21213a;
+  --border:#2a2a45;
+  --accent:#6366f1;
+  --accent-h:#818cf8;
+  --accent-dim:rgba(99,102,241,.18);
+  --green:#22c55e;
+  --green-dim:rgba(34,197,94,.15);
+  --red:#ef4444;
+  --red-dim:rgba(239,68,68,.15);
+  --yellow:#f59e0b;
+  --yellow-dim:rgba(245,158,11,.15);
+  --text:#f1f1fa;
+  --text2:#9898b8;
+  --text3:#55557a;
+  --r:10px;
+  --font:'Segoe UI',system-ui,sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── titlebar ── */
+#tb{
+  -webkit-app-region:drag;
+  height:40px;background:var(--sidebar);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;flex-shrink:0;user-select:none;
+}
+.tb-brand{display:flex;align-items:center;gap:8px}
+.tb-brand img{width:20px;height:20px;border-radius:5px}
+.tb-brand span{font-size:13px;font-weight:600;color:var(--text)}
+.tb-wins{display:flex;gap:2px;-webkit-app-region:no-drag}
+.wb{
+  width:30px;height:30px;border:none;background:transparent;
+  color:var(--text3);border-radius:6px;cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s,color .15s;
+}
+.wb:hover{background:var(--surface2);color:var(--text)}
+.wb.x:hover{background:var(--red);color:#fff}
+
+/* ── layout ── */
+#app{display:flex;height:calc(100vh - 40px)}
+
+/* ── sidebar ── */
+#sb{
+  width:230px;flex-shrink:0;
+  background:var(--sidebar);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:14px 12px;gap:0;
+  overflow-y:auto;
+}
+.sb-section{
+  font-size:10px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.1em;padding:0 4px;margin:14px 0 6px;
+}
+.sb-section:first-child{margin-top:0}
+
+/* ── account card (logged in) ── */
+#sb-acct-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px;display:flex;flex-direction:column;gap:8px;
+}
+.acct-row{display:flex;align-items:center;gap:10px}
+.acct-avatar{
+  width:36px;height:36px;border-radius:50%;object-fit:cover;
+  flex-shrink:0;background:var(--surface2);border:2px solid var(--border);
+}
+.acct-avatar-placeholder{
+  width:36px;height:36px;border-radius:50%;flex-shrink:0;
+  background:var(--accent-dim);border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+}
+.acct-info{flex:1;min-width:0}
+.acct-name{font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-platform{font-size:10px;color:var(--text3);margin-top:1px}
+.acct-actions{display:flex;justify-content:flex-end}
+.acct-logout{
+  background:var(--surface2);border:1px solid var(--border);border-radius:6px;
+  color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;
+  padding:4px 10px;transition:background .15s,color .15s;
+}
+.acct-logout:hover{background:var(--red-dim);color:var(--red);border-color:rgba(239,68,68,.3)}
+
+/* ── login buttons (logged out) ── */
+#sb-login-area{display:flex;flex-direction:column;gap:8px}
+.login-btn{
+  display:flex;align-items:center;gap:10px;
+  border:none;border-radius:var(--r);cursor:pointer;
+  padding:11px 12px;font-size:12px;font-weight:700;color:#fff;
+  transition:opacity .15s,transform .1s;text-align:left;
+}
+.login-btn:hover{opacity:.88}
+.login-btn:active{transform:scale(.97)}
+.login-btn-mal{background:#2e51a2}
+.login-btn-al{background:#02a9ff}
+.login-btn-icon{font-size:17px;line-height:1;flex-shrink:0}
+.login-btn-text{flex:1}
+.login-btn-text .lt{font-size:10px;opacity:.8;display:block;margin-bottom:1px}
+.login-btn-text .lb{font-size:12px;font-weight:700}
+.login-btn-arrow{font-size:14px;opacity:.7}
+
+/* ── OAuth spinner ── */
+#sb-auth-spinner{
+  display:none;flex-direction:column;align-items:center;gap:10px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px 12px;text-align:center;
+}
+.spinner{
+  width:24px;height:24px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner-txt{font-size:12px;color:var(--text2)}
+.spinner-cancel{
+  background:transparent;border:none;color:var(--text3);
+  font-size:11px;cursor:pointer;text-decoration:underline;margin-top:2px;
+}
+.spinner-cancel:hover{color:var(--text2)}
+
+/* ── checker section ── */
+select{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);color:var(--text);padding:8px 10px;font-size:12px;
+  outline:none;transition:border-color .2s;font-family:var(--font);
+}
+select:focus{border-color:var(--accent)}
+select option{background:var(--surface)}
+.inp-wrap{margin-bottom:10px}
+.inp-label{font-size:11px;color:var(--text2);margin-bottom:4px}
+
+.btn-group{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.ctl{
+  width:100%;padding:9px 12px;border-radius:var(--r);border:none;
+  font-size:12px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:opacity .15s,transform .1s;
+}
+.ctl:active:not(:disabled){transform:scale(.97)}
+.ctl:disabled{opacity:.35;cursor:default}
+#btn-start{background:var(--green);color:#0a0a12}
+#btn-stop{background:var(--red);color:#fff}
+#btn-check{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+#btn-check:hover:not(:disabled){background:var(--border)}
+
+.sb-gap{flex:1;min-height:12px}
+
+/* ── sidebar status bar ── */
+#sb-status{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:var(--r);background:var(--surface);
+  font-size:12px;color:var(--text2);flex-shrink:0;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.dot.on{background:var(--green);box-shadow:0 0 7px var(--green)}
+.dot.busy{background:var(--yellow);box-shadow:0 0 7px var(--yellow);animation:blink .8s infinite alternate}
+@keyframes blink{to{opacity:.2}}
+
+/* ── main area ── */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+
+/* ── tabs ── */
+#tabs{
+  display:flex;border-bottom:1px solid var(--border);
+  padding:0 20px;flex-shrink:0;background:var(--bg);
+}
+.tab{
+  padding:12px 16px;font-size:13px;font-weight:500;color:var(--text3);
+  border:none;background:transparent;cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  transition:color .15s,border-color .15s;
+  display:flex;align-items:center;gap:6px;
+}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.tbadge{
+  background:var(--accent);color:#fff;border-radius:20px;
+  font-size:10px;font-weight:700;padding:1px 6px;
+}
+.nbadge-red{
+  background:var(--red);color:#fff;border-radius:20px;
+  font-size:10px;font-weight:700;padding:1px 6px;
+}
+
+/* ── panels ── */
+#panels{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.panel{display:none !important;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+.panel.on{display:flex !important}
+
+/* ── WATCHING panel ── */
+#p-watch{padding:16px 20px;gap:12px;overflow-y:auto;flex-direction:column}
+#p-watch .toolbar{display:flex;gap:8px;flex-shrink:0}
+#search{
+  flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);color:var(--text);padding:9px 14px;font-size:13px;
+  outline:none;transition:border-color .2s;
+}
+#search:focus{border-color:var(--accent)}
+#search::placeholder{color:var(--text3)}
+.tb-btn{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  color:var(--text2);cursor:pointer;padding:9px 14px;font-size:13px;
+  transition:background .15s,color .15s;white-space:nowrap;
+}
+.tb-btn:hover{background:var(--surface2);color:var(--text)}
+
+/* ── cards ── */
+#card-list{display:flex;flex-direction:column;gap:8px}
+.card{
+  display:flex;align-items:center;gap:14px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px 16px;cursor:pointer;
+  transition:border-color .2s,background .2s;
+}
+.card:hover{border-color:var(--accent);background:var(--surface2)}
+.card-img{
+  width:46px;height:66px;border-radius:7px;object-fit:cover;
+  flex-shrink:0;background:var(--surface2);
+}
+.card-info{flex:1;min-width:0}
+.card-title{
+  font-size:14px;font-weight:600;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;margin-bottom:5px;
+}
+.card-meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.meta-ep{font-size:12px;color:var(--text2)}
+.badge{
+  font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;
+  display:inline-flex;align-items:center;gap:3px;
+}
+.b-airing{background:var(--accent-dim);color:var(--accent-h)}
+.b-behind{background:var(--yellow-dim);color:var(--yellow)}
+.card-right{flex-shrink:0;text-align:right;min-width:68px}
+.prog-pct{font-size:11px;color:var(--text3);margin-bottom:4px}
+.prog-track{width:68px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s}
+
+/* ── countdown row ── */
+.card-next{
+  font-size:11px;color:var(--text3);margin-top:5px;
+  display:flex;align-items:center;gap:5px;
+}
+.card-next .next-dot{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--accent);flex-shrink:0;
+}
+.card-next.soon .next-dot{background:var(--yellow)}
+.card-next.soon{color:var(--yellow)}
+
+/* source badge in countdown row */
+.src-badge{
+  font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;
+  display:inline-flex;align-items:center;
+}
+.src-al{background:rgba(2,169,255,.18);color:#02a9ff}
+.src-est{background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+
+/* ── empty state ── */
+#empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;color:var(--text3);text-align:center;padding:40px;
+}
+#empty .e-icon{font-size:44px;opacity:.25;line-height:1}
+#empty .e-title{font-size:15px;font-weight:600;color:var(--text2)}
+#empty .e-sub{font-size:13px;line-height:1.6;max-width:280px}
+
+/* ── LOG panel ── */
+#p-log{padding:16px 20px;flex-direction:column}
+#log-box{
+  flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px 14px;overflow-y:auto;
+  font-family:'Cascadia Code','Consolas',monospace;font-size:12px;
+  display:flex;flex-direction:column;gap:1px;line-height:1.65;
+}
+.ll{color:var(--text3)}
+.ll.info{color:var(--text2)}
+.ll.ok{color:var(--green)}
+.ll.err{color:var(--red)}
+.ll-ts{color:var(--text3);margin-right:8px;font-size:11px}
+
+/* ── NOTIFICATIONS panel ── */
+#p-notif{padding:16px 20px;gap:12px;overflow-y:auto;flex-direction:column}
+#p-notif .toolbar{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+#p-notif .toolbar-left{display:flex;align-items:center;gap:10px}
+#p-notif .toolbar-title{font-size:14px;font-weight:700;color:var(--text)}
+#p-notif .toolbar-sub{font-size:12px;color:var(--text3)}
+#notif-list{display:flex;flex-direction:column;gap:8px}
+.ncard{
+  display:flex;align-items:center;gap:14px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px 16px;
+  transition:border-color .2s,background .2s;cursor:pointer;
+}
+.ncard:hover{border-color:var(--accent);background:var(--surface2)}
+.ncard.unread{border-left:3px solid var(--accent)}
+.ncard-img{
+  width:38px;height:54px;border-radius:6px;object-fit:cover;
+  flex-shrink:0;background:var(--surface2);
+}
+.ncard-info{flex:1;min-width:0}
+.ncard-title{
+  font-size:13px;font-weight:600;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;
+}
+.ncard-body{font-size:12px;color:var(--accent-h);margin-bottom:3px;font-weight:600}
+.ncard-time{font-size:11px;color:var(--text3)}
+.ncard-bell{font-size:22px;flex-shrink:0;opacity:.6}
+#notif-empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;color:var(--text3);text-align:center;padding:40px;
+}
+#notif-empty .e-icon{font-size:44px;opacity:.25;line-height:1}
+#notif-empty .e-title{font-size:15px;font-weight:600;color:var(--text2)}
+#notif-empty .e-sub{font-size:13px;line-height:1.6;max-width:280px}
+
+/* ── SETTINGS panel ── */
+#p-settings{padding:16px 20px;gap:12px;overflow-y:auto;flex-direction:column}
+.sc{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);flex-shrink:0;
+}
+.sc-head{
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  font-size:12px;font-weight:700;color:var(--text2);
+  display:flex;align-items:center;gap:8px;
+}
+.sc-body{padding:16px}
+.sf{margin-bottom:14px}
+.sf:last-child{margin-bottom:0}
+.sf-label{
+  font-size:11px;color:var(--text2);font-weight:600;margin-bottom:5px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sf input,.sf select{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);color:var(--text);padding:9px 12px;font-size:13px;
+  outline:none;transition:border-color .2s;font-family:var(--font);
+}
+.sf input:focus,.sf select:focus{border-color:var(--accent)}
+.sf-hint{font-size:11px;color:var(--text3);margin-top:5px;line-height:1.6}
+.sf-hint strong{color:var(--text2)}
+.s-row{display:flex;gap:8px;align-items:center;margin-top:4px}
+.s-btn{
+  padding:9px 18px;border-radius:var(--r);border:none;cursor:pointer;
+  font-size:13px;font-weight:700;transition:background .15s,transform .1s;
+  display:flex;align-items:center;gap:6px;
+}
+.s-btn:active{transform:scale(.97)}
+.s-primary{background:var(--accent);color:#fff}
+.s-primary:hover{background:var(--accent-h)}
+.s-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.s-danger:hover{background:rgba(239,68,68,.28)}
+.s-status{font-size:12px;min-height:18px;color:var(--green)}
+
+/* settings login buttons (larger variant for settings card) */
+.s-login-area{display:flex;flex-direction:column;gap:10px}
+.s-login-btn{
+  display:flex;align-items:center;gap:12px;
+  border:none;border-radius:var(--r);cursor:pointer;
+  padding:13px 16px;font-size:13px;font-weight:700;color:#fff;
+  transition:opacity .15s,transform .1s;text-align:left;width:100%;
+}
+.s-login-btn:hover{opacity:.88}
+.s-login-btn:active{transform:scale(.97)}
+.s-login-btn-mal{background:#2e51a2}
+.s-login-btn-al{background:#02a9ff}
+.s-login-btn-icon{font-size:20px;line-height:1;flex-shrink:0}
+.s-login-btn-text{flex:1}
+.s-login-btn-text .lt{font-size:11px;opacity:.8;display:block;margin-bottom:1px}
+.s-login-btn-text .lb{font-size:13px;font-weight:700}
+
+/* settings account card when logged in */
+.s-acct-card{
+  display:flex;align-items:center;gap:14px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);padding:12px 14px;
+}
+.s-acct-avatar{
+  width:44px;height:44px;border-radius:50%;object-fit:cover;
+  flex-shrink:0;background:var(--surface);border:2px solid var(--border);
+}
+.s-acct-avatar-placeholder{
+  width:44px;height:44px;border-radius:50%;flex-shrink:0;
+  background:var(--accent-dim);border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.s-acct-info{flex:1;min-width:0}
+.s-acct-name{font-size:15px;font-weight:700;color:var(--text);margin-bottom:3px}
+.s-acct-platform{font-size:12px;color:var(--text3)}
+.s-disconnect{
+  background:var(--red-dim);color:var(--red);
+  border:1px solid rgba(239,68,68,.3);border-radius:var(--r);
+  font-size:12px;font-weight:700;cursor:pointer;padding:7px 14px;
+  transition:background .15s;white-space:nowrap;
+}
+.s-disconnect:hover{background:rgba(239,68,68,.28)}
+
+/* data sources card */
+.ds-row{
+  display:flex;gap:12px;padding:9px 0;
+  border-bottom:1px solid var(--border);
+}
+.ds-row:last-child{border-bottom:none;padding-bottom:0}
+.ds-row:first-child{padding-top:0}
+.ds-icon{font-size:18px;flex-shrink:0;width:24px;text-align:center;padding-top:1px}
+.ds-text{font-size:13px;color:var(--text2);line-height:1.5}
+.ds-text strong{color:var(--text)}
+
+/* how it works */
+.how-row{
+  display:flex;gap:12px;padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.how-row:last-child{border-bottom:none;padding-bottom:0}
+.how-row:first-child{padding-top:0}
+.how-num{
+  width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  background:var(--accent-dim);color:var(--accent-h);
+  font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;
+}
+.how-text{font-size:13px;color:var(--text2);line-height:1.6}
+.how-text strong{color:var(--text)}
+
+/* error toast */
+#err-toast{
+  position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(60px);
+  background:var(--red);color:#fff;border-radius:var(--r);padding:10px 18px;
+  font-size:13px;font-weight:600;z-index:9999;opacity:0;
+  transition:transform .25s,opacity .25s;pointer-events:none;white-space:nowrap;
+}
+#err-toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+
+<!-- titlebar -->
+<div id="tb">
+  <div class="tb-brand">
+    <img src="../../assets/icon.png" alt=""/>
+    <span>Anime Tracker</span>
+  </div>
+  <div class="tb-wins">
+    <button class="wb" id="wb-min">&#8211;</button>
+    <button class="wb x" id="wb-cls">&#10005;</button>
+  </div>
+</div>
+
+<div id="app">
+  <!-- ── sidebar ── -->
+  <div id="sb">
+
+    <div class="sb-section" style="margin-top:0">Account</div>
+
+    <!-- logged-in account card -->
+    <div id="sb-acct-card" style="display:none">
+      <div class="acct-row">
+        <img class="acct-avatar" id="sb-avatar" src="" alt="" onerror="this.style.display='none';document.getElementById('sb-avatar-ph').style.display='flex'"/>
+        <div class="acct-avatar-placeholder" id="sb-avatar-ph" style="display:none">👤</div>
+        <div class="acct-info">
+          <div class="acct-name" id="sb-acct-name">—</div>
+          <div class="acct-platform" id="sb-acct-platform">—</div>
+        </div>
+      </div>
+      <div class="acct-actions">
+        <button class="acct-logout" id="sb-logout">Logout</button>
+      </div>
+    </div>
+
+    <!-- OAuth spinner -->
+    <div id="sb-auth-spinner">
+      <div class="spinner"></div>
+      <div class="spinner-txt">Opening browser…<br>Waiting for login</div>
+      <button class="spinner-cancel" id="sb-auth-cancel">Cancel</button>
+    </div>
+
+    <!-- logged-out login buttons -->
+    <div id="sb-login-area">
+      <button class="login-btn login-btn-mal" id="sb-login-mal">
+        <span class="login-btn-icon">🅜</span>
+        <div class="login-btn-text">
+          <span class="lt">Sign in with</span>
+          <span class="lb">MyAnimeList</span>
+        </div>
+        <span class="login-btn-arrow">→</span>
+      </button>
+      <button class="login-btn login-btn-al" id="sb-login-al">
+        <span class="login-btn-icon">🅐</span>
+        <div class="login-btn-text">
+          <span class="lt">Sign in with</span>
+          <span class="lb">AniList</span>
+        </div>
+        <span class="login-btn-arrow">→</span>
+      </button>
+    </div>
+
+    <div class="sb-section">Checker</div>
+    <div class="inp-wrap">
+      <div class="inp-label">Check every</div>
+      <select id="sb-interval">
+        <option value="10">10 minutes</option>
+        <option value="15">15 minutes</option>
+        <option value="30" selected>30 minutes</option>
+        <option value="60">1 hour</option>
+        <option value="120">2 hours</option>
+      </select>
+    </div>
+    <div class="btn-group">
+      <button class="ctl" id="btn-start">▶ Start</button>
+      <button class="ctl" id="btn-stop" disabled>■ Stop</button>
+      <button class="ctl" id="btn-check" disabled>↻ Check now</button>
+    </div>
+
+    <div class="sb-gap"></div>
+
+    <div id="sb-status">
+      <div class="dot" id="dot"></div>
+      <span id="sb-st-txt">Not running</span>
+    </div>
+  </div>
+
+  <!-- ── main ── -->
+  <div id="main">
+    <div id="tabs">
+      <button class="tab on" data-tab="watch">Watching <span class="tbadge" id="tbadge">0</span></button>
+      <button class="tab" data-tab="log">Log</button>
+      <button class="tab" data-tab="notif">🔔 Notifications <span class="nbadge-red" id="notif-badge" style="display:none">0</span></button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </div>
+    <div id="panels">
+
+      <!-- WATCHING -->
+      <div class="panel on" id="p-watch">
+        <div class="toolbar">
+          <input id="search" type="text" placeholder="Search anime…" autocomplete="off" spellcheck="false"/>
+          <button class="tb-btn" id="btn-refresh">↻ Refresh</button>
+        </div>
+        <div id="card-list"></div>
+        <div id="empty" style="display:none">
+          <div class="e-icon">📺</div>
+          <div class="e-title">Nothing here yet</div>
+          <div class="e-sub">Sign in with MyAnimeList or AniList in the sidebar, then hit Start.</div>
+        </div>
+      </div>
+
+      <!-- LOG -->
+      <div class="panel" id="p-log">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px;flex-shrink:0">
+          <button class="tb-btn" id="btn-clrlog">Clear log</button>
+        </div>
+        <div id="log-box"></div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div class="panel" id="p-notif">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="toolbar-title">Notifications</div>
+            <div class="toolbar-sub" id="notif-count">No notifications yet</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="tb-btn" id="btn-test-notif">🧪 Test</button>
+            <button class="tb-btn" id="btn-clr-notif">Clear all</button>
+          </div>
+        </div>
+        <div id="notif-list"></div>
+        <div id="notif-empty">
+          <div class="e-icon">🔔</div>
+          <div class="e-title">No notifications yet</div>
+          <div class="e-sub">When a new episode airs it will appear here. Hit <strong>Test</strong> to try it out.</div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="panel" id="p-settings">
+
+        <!-- Card 1: Connected Account -->
+        <div class="sc">
+          <div class="sc-head">👤 Connected Account</div>
+          <div class="sc-body">
+            <!-- logged-in view -->
+            <div id="s-acct-logged-in" style="display:none">
+              <div class="s-acct-card" style="margin-bottom:12px">
+                <img class="s-acct-avatar" id="s-avatar" src="" alt="" onerror="this.style.display='none';document.getElementById('s-avatar-ph').style.display='flex'"/>
+                <div class="s-acct-avatar-placeholder" id="s-avatar-ph" style="display:none">👤</div>
+                <div class="s-acct-info">
+                  <div class="s-acct-name" id="s-acct-name">—</div>
+                  <div class="s-acct-platform" id="s-acct-platform">Connected via —</div>
+                </div>
+                <button class="s-disconnect" id="s-disconnect">Disconnect</button>
+              </div>
+              <div class="sf-hint">Your watching list is fetched from this account. To switch accounts, disconnect first.</div>
+            </div>
+            <!-- logged-out view -->
+            <div id="s-acct-logged-out">
+              <div class="s-login-area">
+                <button class="s-login-btn s-login-btn-mal" id="s-login-mal">
+                  <span class="s-login-btn-icon">🅜</span>
+                  <div class="s-login-btn-text">
+                    <span class="lt">Sign in with</span>
+                    <span class="lb">MyAnimeList</span>
+                  </div>
+                </button>
+                <button class="s-login-btn s-login-btn-al" id="s-login-al">
+                  <span class="s-login-btn-icon">🅐</span>
+                  <div class="s-login-btn-text">
+                    <span class="lt">Sign in with</span>
+                    <span class="lb">AniList</span>
+                  </div>
+                </button>
+              </div>
+              <div class="sf-hint" style="margin-top:10px">Sign in to sync your Currently Watching list and receive episode notifications.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Checker -->
+        <div class="sc">
+          <div class="sc-head">⏱ Checker</div>
+          <div class="sc-body">
+            <div class="sf">
+              <div class="sf-label">Check every</div>
+              <select id="s-interval">
+                <option value="10">10 minutes</option>
+                <option value="15">15 minutes</option>
+                <option value="30" selected>30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+              </select>
+            </div>
+            <div class="sf">
+              <div class="sf-label">Auto-start on launch</div>
+              <select id="s-auto">
+                <option value="true">Yes — start automatically</option>
+                <option value="false">No — start manually</option>
+              </select>
+            </div>
+            <div class="s-row">
+              <button class="s-btn s-primary" id="s-save">✓ Save</button>
+              <div class="s-status" id="s-status"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Data Sources -->
+        <div class="sc">
+          <div class="sc-head">📡 Data Sources</div>
+          <div class="sc-body">
+            <div class="ds-row">
+              <div class="ds-icon">📋</div>
+              <div class="ds-text">Your <strong>watching list</strong> comes from <span id="ds-platform-txt">your connected account</span> via OAuth — no password stored.</div>
+            </div>
+            <div class="ds-row">
+              <div class="ds-icon">🕐</div>
+              <div class="ds-text"><strong>Episode air times</strong> come from AniList's database as exact UTC timestamps when available.</div>
+            </div>
+            <div class="ds-row">
+              <div class="ds-icon">📐</div>
+              <div class="ds-text"><strong>Fallback:</strong> when AniList has no data, air times are estimated from the show's broadcast schedule. These are marked <span style="background:var(--surface2);color:var(--text3);font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;border:1px solid var(--border)">~est</span> on cards.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: How it works -->
+        <div class="sc">
+          <div class="sc-head">💡 How it works</div>
+          <div class="sc-body">
+            <div class="how-row">
+              <div class="how-num">1</div>
+              <div class="how-text">Sign in with <strong>MyAnimeList</strong> or <strong>AniList</strong> using the OAuth buttons above. No passwords stored — only a secure token.</div>
+            </div>
+            <div class="how-row">
+              <div class="how-num">2</div>
+              <div class="how-text">Click <strong>Start</strong>. The first run baselines your list silently — no spam on first launch.</div>
+            </div>
+            <div class="how-row">
+              <div class="how-num">3</div>
+              <div class="how-text">Every cycle it checks for new episodes on your <strong>Currently Watching</strong> list and fires a <strong>Windows toast notification</strong>.</div>
+            </div>
+            <div class="how-row">
+              <div class="how-num">4</div>
+              <div class="how-text">Hit <strong>✕</strong> to minimize to tray. The checker keeps running in the background.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5: Danger Zone -->
+        <div class="sc">
+          <div class="sc-head">⚠ Danger Zone</div>
+          <div class="sc-body">
+            <div class="sf">
+              <div class="sf-hint" style="margin-bottom:12px">Deletes all saved data (OAuth tokens, episode history, settings) and quits. Then delete the AnimeTracker folder to fully remove the app.</div>
+              <button class="s-btn s-danger" id="s-uninstall">🗑 Uninstall &amp; delete all data</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end p-settings -->
+
+    </div><!-- end #panels -->
+  </div><!-- end #main -->
+</div><!-- end #app -->
+
+<!-- error toast -->
+<div id="err-toast"></div>
+
+<script>
+// ─────────────────────────────────────────────
+//  Auth state
+// ─────────────────────────────────────────────
+let authState = { loggedIn: false, platform: null, username: null, avatar: null };
+
+async function loadAuthState() {
+  authState = await api.getAuthStatus();
+  renderSidebar();
+  renderSettingsAccount();
+  updateDsPlatformText();
+}
+
+function renderSidebar() {
+  const card    = document.getElementById('sb-acct-card');
+  const spinner = document.getElementById('sb-auth-spinner');
+  const login   = document.getElementById('sb-login-area');
+
+  if (authState._loading) {
+    card.style.display    = 'none';
+    spinner.style.display = 'flex';
+    login.style.display   = 'none';
+    return;
+  }
+  spinner.style.display = 'none';
+  if (authState.loggedIn) {
+    card.style.display  = '';
+    login.style.display = 'none';
+    const avatarEl = document.getElementById('sb-avatar');
+    const avatarPh = document.getElementById('sb-avatar-ph');
+    if (authState.avatar) {
+      avatarEl.src = authState.avatar;
+      avatarEl.style.display = '';
+      avatarPh.style.display = 'none';
+    } else {
+      avatarEl.style.display = 'none';
+      avatarPh.style.display = 'flex';
+    }
+    document.getElementById('sb-acct-name').textContent     = authState.username || '—';
+    document.getElementById('sb-acct-platform').textContent = platformLabel(authState.platform);
+  } else {
+    card.style.display  = 'none';
+    login.style.display = 'flex';
+  }
+}
+
+function renderSettingsAccount() {
+  const inEl  = document.getElementById('s-acct-logged-in');
+  const outEl = document.getElementById('s-acct-logged-out');
+  if (authState.loggedIn) {
+    inEl.style.display  = '';
+    outEl.style.display = 'none';
+    const avatarEl = document.getElementById('s-avatar');
+    const avatarPh = document.getElementById('s-avatar-ph');
+    if (authState.avatar) {
+      avatarEl.src = authState.avatar;
+      avatarEl.style.display = '';
+      avatarPh.style.display = 'none';
+    } else {
+      avatarEl.style.display = 'none';
+      avatarPh.style.display = 'flex';
+    }
+    document.getElementById('s-acct-name').textContent     = authState.username || '—';
+    document.getElementById('s-acct-platform').textContent = 'Connected via ' + platformLabel(authState.platform);
+  } else {
+    inEl.style.display  = 'none';
+    outEl.style.display = '';
+  }
+}
+
+function updateDsPlatformText() {
+  const el = document.getElementById('ds-platform-txt');
+  if (authState.loggedIn && authState.platform) {
+    el.textContent = platformLabel(authState.platform);
+  } else {
+    el.textContent = 'your connected account';
+  }
+}
+
+function platformLabel(p) {
+  if (p === 'mal')     return 'MyAnimeList';
+  if (p === 'anilist') return 'AniList';
+  return p || '—';
+}
+
+// ─────────────────────────────────────────────
+//  Error toast
+// ─────────────────────────────────────────────
+function showError(msg) {
+  const el = document.getElementById('err-toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+// ─────────────────────────────────────────────
+//  Login / logout
+// ─────────────────────────────────────────────
+async function loginMAL() {
+  authState._loading = true;
+  renderSidebar();
+  try {
+    const result = await api.loginMal();
+    if (result && result.ok) {
+      authState = { loggedIn: true, platform: 'mal', username: result.username, avatar: result.avatar };
+    } else {
+      authState = { loggedIn: false };
+      if (result && result.error) showError(result.error);
+    }
+  } catch (e) {
+    authState = { loggedIn: false };
+    showError('Login failed: ' + (e.message || e));
+  }
+  renderSidebar();
+  renderSettingsAccount();
+  updateDsPlatformText();
+}
+
+async function loginAniList() {
+  authState._loading = true;
+  renderSidebar();
+  try {
+    const result = await api.loginAnilist();
+    if (result && result.ok) {
+      authState = { loggedIn: true, platform: 'anilist', username: result.username, avatar: result.avatar };
+    } else {
+      authState = { loggedIn: false };
+      if (result && result.error) showError(result.error);
+    }
+  } catch (e) {
+    authState = { loggedIn: false };
+    showError('Login failed: ' + (e.message || e));
+  }
+  renderSidebar();
+  renderSettingsAccount();
+  updateDsPlatformText();
+}
+
+async function doLogout() {
+  if (!confirm('Sign out and stop the checker?')) return;
+  await api.logout();
+  authState = { loggedIn: false, platform: null, username: null, avatar: null };
+  renderSidebar();
+  renderSettingsAccount();
+  updateDsPlatformText();
+  allAnime = [];
+  renderList([]);
+}
+
+// sidebar login buttons
+document.getElementById('sb-login-mal').onclick   = loginMAL;
+document.getElementById('sb-login-al').onclick    = loginAniList;
+document.getElementById('sb-logout').onclick      = doLogout;
+document.getElementById('sb-auth-cancel').onclick = () => {
+  authState = { loggedIn: false };
+  renderSidebar();
+};
+
+// settings login buttons
+document.getElementById('s-login-mal').onclick    = loginMAL;
+document.getElementById('s-login-al').onclick     = loginAniList;
+document.getElementById('s-disconnect').onclick   = doLogout;
+
+// ─────────────────────────────────────────────
+//  Window controls
+// ─────────────────────────────────────────────
+document.getElementById('wb-min').onclick = () => api.windowMinimize();
+document.getElementById('wb-cls').onclick = () => api.windowClose();
+
+// ─────────────────────────────────────────────
+//  Status
+// ─────────────────────────────────────────────
+const dot    = document.getElementById('dot');
+const stTxt  = document.getElementById('sb-st-txt');
+const btnStart = document.getElementById('btn-start');
+const btnStop  = document.getElementById('btn-stop');
+const btnCheck = document.getElementById('btn-check');
+
+function setStatus({ running, checking }) {
+  dot.className = checking ? 'dot busy' : running ? 'dot on' : 'dot';
+  stTxt.textContent = checking ? 'Checking…' : running ? 'Running' : 'Not running';
+  btnStart.disabled = !!running;
+  btnStop.disabled  = !running;
+  btnCheck.disabled = !running;
+}
+api.onStatus(setStatus);
+
+// ─────────────────────────────────────────────
+//  Checker controls
+// ─────────────────────────────────────────────
+document.getElementById('btn-start').onclick = async () => {
+  if (!authState.loggedIn) { alert('Sign in first.'); return; }
+  await api.start({ intervalMinutes: +document.getElementById('sb-interval').value });
+  loadList();
+};
+document.getElementById('btn-stop').onclick  = () => api.stop();
+document.getElementById('btn-check').onclick = () => api.checkNow();
+
+// ─────────────────────────────────────────────
+//  Settings — checker card
+// ─────────────────────────────────────────────
+async function syncSettings() {
+  const cfg = await api.getConfig();
+  document.getElementById('s-interval').value  = String(cfg.intervalMinutes ?? 30);
+  document.getElementById('s-auto').value      = String(cfg.autostart !== false);
+  document.getElementById('sb-interval').value = String(cfg.intervalMinutes ?? 30);
+}
+
+document.getElementById('s-save').onclick = async () => {
+  const cfg = {
+    intervalMinutes: +document.getElementById('s-interval').value,
+    autostart:       document.getElementById('s-auto').value === 'true',
+  };
+  await api.saveConfig(cfg);
+  await syncSettings();
+  const el = document.getElementById('s-status');
+  el.style.color = 'var(--green)';
+  el.textContent = '✓ Saved';
+  setTimeout(() => el.textContent = '', 2000);
+};
+
+document.getElementById('s-uninstall').onclick = async () => {
+  if (!confirm('Delete all saved data (OAuth tokens, episode history, settings) and quit?\n\nAfterwards delete the AnimeTracker folder to fully remove the app.')) return;
+  await api.uninstall();
+};
+
+// ─────────────────────────────────────────────
+//  Log
+// ─────────────────────────────────────────────
+const logBox = document.getElementById('log-box');
+api.onLog(msg => {
+  const line   = document.createElement('div');
+  const isOk   = msg.startsWith('🔔') || msg.includes('✓');
+  const isErr  = msg.startsWith('❌');
+  const isInfo = msg.includes('Found') || msg.includes('Fetching');
+  line.className = 'll' + (isOk ? ' ok' : isErr ? ' err' : isInfo ? ' info' : '');
+  const ts = document.createElement('span');
+  ts.className   = 'll-ts';
+  ts.textContent = new Date().toLocaleTimeString();
+  line.appendChild(ts);
+  line.appendChild(document.createTextNode(msg));
+  logBox.appendChild(line);
+  logBox.scrollTop = logBox.scrollHeight;
+});
+document.getElementById('btn-clrlog').onclick = () => logBox.innerHTML = '';
+
+// ─────────────────────────────────────────────
+//  Watching list
+// ─────────────────────────────────────────────
+let allAnime = [];
+
+function fmtCountdown(nextEpMs) {
+  if (!nextEpMs) return null;
+  const msLeft = nextEpMs - Date.now();
+  if (msLeft <= 0) return null;
+  const totalMins = Math.floor(msLeft / 60_000);
+  const days  = Math.floor(totalMins / (60 * 24));
+  const hours = Math.floor((totalMins % (60 * 24)) / 60);
+  const mins  = totalMins % 60;
+  if (days > 0)  return `Next ep in ${days}d ${hours}h`;
+  if (hours > 0) return `Next ep in ${hours}h ${mins}m`;
+  return `Next ep in ${mins}m`;
+}
+
+function renderList(list) {
+  const cl    = document.getElementById('card-list');
+  const em    = document.getElementById('empty');
+  const badge = document.getElementById('tbadge');
+  badge.textContent = list.length;
+  if (!list.length) {
+    cl.innerHTML = '';
+    em.style.display = 'flex';
+    return;
+  }
+  em.style.display = 'none';
+  cl.innerHTML = '';
+  list.forEach(a => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    // cover image
+    const img = document.createElement('img');
+    img.className = 'card-img';
+    img.src = a.imageUrl || '';
+    img.onerror = () => { img.style.visibility = 'hidden'; };
+
+    // info column
+    const info = document.createElement('div');
+    info.className = 'card-info';
+
+    const ttl = document.createElement('div');
+    ttl.className   = 'card-title';
+    ttl.textContent = a.title;
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+
+    const ep    = a.watchedEpisodes ?? 0;
+    const tot   = a.totalEpisodes || null;
+    const aired = a.airedSoFar || 0;
+    const isAiring = a.status === 'currently_airing';
+
+    // episode count label
+    const epEl = document.createElement('span');
+    epEl.className = 'meta-ep';
+    if (isAiring && aired > 0 && tot) {
+      epEl.textContent = `${ep} / ${aired} (${tot} total)`;
+    } else if (tot) {
+      epEl.textContent = `${ep} / ${tot} ep`;
+    } else {
+      epEl.textContent = `${ep} ep`;
+    }
+    meta.appendChild(epEl);
+
+    if (isAiring) {
+      const b = document.createElement('span');
+      b.className   = 'badge b-airing';
+      b.textContent = '● Airing';
+      meta.appendChild(b);
+    }
+
+    if (aired > 0 && ep < aired) {
+      const b = document.createElement('span');
+      const n = aired - ep;
+      b.className   = 'badge b-behind';
+      b.textContent = n === 1 ? '1 ep behind' : `${n} eps behind`;
+      meta.appendChild(b);
+    }
+
+    info.appendChild(ttl);
+    info.appendChild(meta);
+
+    // countdown row (airing shows with a known next-ep time)
+    if (isAiring && a.nextEpMs) {
+      const countdown = fmtCountdown(a.nextEpMs);
+      if (countdown) {
+        const msLeft  = a.nextEpMs - Date.now();
+        const isSoon  = msLeft < 3 * 3_600_000;
+        const nextRow = document.createElement('div');
+        nextRow.className         = 'card-next' + (isSoon ? ' soon' : '');
+        nextRow.dataset.nextEpMs  = a.nextEpMs;
+
+        // source badge
+        const srcHtml = a.source === 'anilist'
+          ? `<span class="src-badge src-al">AL</span>`
+          : `<span class="src-badge src-est">~est</span>`;
+
+        nextRow.innerHTML = `<span class="next-dot"></span><span>${countdown}</span>${srcHtml}`;
+        info.appendChild(nextRow);
+      }
+    }
+
+    // progress bar column
+    const right = document.createElement('div');
+    right.className = 'card-right';
+    if (a.totalEpisodes) {
+      const pct = Math.min(100, Math.round(ep / a.totalEpisodes * 100));
+      right.innerHTML = `<div class="prog-pct">${pct}%</div><div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>`;
+    }
+
+    card.append(img, info, right);
+
+    // click → open MAL if available, else AniList
+    card.onclick = () => {
+      if (a.malId) api.openMal(a.malId);
+      else if (a.alId) api.openAl(a.alId);
+    };
+
+    cl.appendChild(card);
+  });
+}
+
+api.onListUpdate(list => {
+  allAnime = list;
+  renderList(list);
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  renderList(q ? allAnime.filter(a => a.title.toLowerCase().includes(q)) : allAnime);
+});
+
+document.getElementById('btn-refresh').onclick = loadList;
+
+async function loadList() {
+  document.getElementById('card-list').innerHTML = '';
+  document.getElementById('empty').style.display = 'none';
+  allAnime = await api.getList();
+  renderList(allAnime);
+}
+
+// Live countdown ticker — updates every minute without re-fetching
+setInterval(() => {
+  document.querySelectorAll('.card-next[data-next-ep-ms]').forEach(el => {
+    const nextEpMs  = +el.dataset.nextEpMs;
+    const countdown = fmtCountdown(nextEpMs);
+    if (!countdown) { el.remove(); return; }
+    const isSoon = (nextEpMs - Date.now()) < 3 * 3_600_000;
+    el.className = 'card-next' + (isSoon ? ' soon' : '');
+    // update just the countdown text span (first span after the dot span)
+    const spans = el.querySelectorAll('span');
+    if (spans[1]) spans[1].textContent = countdown;
+  });
+}, 60_000);
+
+// ─────────────────────────────────────────────
+//  Notifications
+// ─────────────────────────────────────────────
+let unreadCount  = 0;
+let notifTabOpen = false;
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+function renderNotifications(list) {
+  const nl    = document.getElementById('notif-list');
+  const empty = document.getElementById('notif-empty');
+  const count = document.getElementById('notif-count');
+
+  if (!list.length) {
+    nl.innerHTML = '';
+    empty.style.display = 'flex';
+    count.textContent   = 'No notifications yet';
+    return;
+  }
+  empty.style.display = 'none';
+  count.textContent   = `${list.length} notification${list.length === 1 ? '' : 's'}`;
+  nl.innerHTML = '';
+  list.forEach((n, i) => {
+    const card = document.createElement('div');
+    card.className = 'ncard' + (i < unreadCount ? ' unread' : '');
+
+    const img = document.createElement('img');
+    img.className = 'ncard-img';
+    img.src = n.imageUrl || '';
+    img.onerror = () => { img.style.visibility = 'hidden'; };
+
+    const info = document.createElement('div');
+    info.className = 'ncard-info';
+    info.innerHTML = `
+      <div class="ncard-title">${n.title}</div>
+      <div class="ncard-body">Episode ${n.episode} is out!</div>
+      <div class="ncard-time">${timeAgo(n.ts)}</div>
+    `;
+
+    const bell = document.createElement('div');
+    bell.className  = 'ncard-bell';
+    bell.textContent = '🔔';
+
+    card.append(img, info, bell);
+    card.onclick = () => {
+      if (n.malId) api.openMal(n.malId);
+      else if (n.alId) api.openAl(n.alId);
+    };
+    nl.appendChild(card);
+  });
+}
+
+function setUnreadBadge(n) {
+  const badge = document.getElementById('notif-badge');
+  if (n > 0) {
+    badge.textContent  = n > 99 ? '99+' : n;
+    badge.style.display = '';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+async function loadNotifications() {
+  const { items, unreadCount: serverUnread } = await api.getNotifications();
+  if (!notifTabOpen) {
+    unreadCount = serverUnread;
+    setUnreadBadge(unreadCount);
+  }
+  renderNotifications(items);
+}
+
+api.onNotification(() => {
+  loadNotifications(); // count comes from disk
+});
+
+document.getElementById('btn-clr-notif').onclick = async () => {
+  await api.clearNotifications();
+  unreadCount = 0;
+  setUnreadBadge(0);
+  renderNotifications([]);
+};
+document.getElementById('btn-test-notif').onclick = () => api.testNotification();
+
+// ─────────────────────────────────────────────
+//  Tab switching
+// ─────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById('p-' + t.dataset.tab).classList.add('on');
+    if (t.dataset.tab === 'notif') {
+      notifTabOpen = true;
+      unreadCount  = 0;
+      setUnreadBadge(0);
+      api.markNotificationsSeen(); // persist read timestamp
+      loadNotifications();
+    } else {
+      notifTabOpen = false;
+    }
+  });
+});
+
+// ─────────────────────────────────────────────
+//  Init
+// ─────────────────────────────────────────────
+(async () => {
+  await loadAuthState();
+  await syncSettings();
+  const st = await api.getStatus();
+  setStatus({ running: st.running, checking: false });
+  if (authState.loggedIn) loadList();
+  loadNotifications();
+})();
+</script>
+</body>
+</html>

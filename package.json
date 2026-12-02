@@ -1,0 +1,56 @@
+{
+  "name": "mal-episode-notifier",
+  "version": "1.0.0",
+  "description": "Desktop notifier for new episodes of anime on your MAL Currently Watching list",
+  "main": "app/main.js",
+  "author": "AnimeTracker",
+  "scripts": {
+    "start":  "electron .",
+    "dev":    "electron . --inspect=5858",
+    "build":  "npx asar pack app app.asar && npx electron-builder --win dir --x64 && node -e \"require('fs').unlinkSync('app.asar')\"",
+    "watch":  "node scripts/watch.js",
+    "pack":   "electron-builder --dir",
+    "dist":   "electron-builder"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "allowScripts": {
+    "electron@31.7.7": true
+  },
+  "build": {
+    "appId": "com.animetracker.mal-notifier",
+    "productName": "MAL Episode Notifier",
+    "copyright": "AnimeTracker",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "assets/**/*",
+      "!node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "publish": null
+  }
+}
